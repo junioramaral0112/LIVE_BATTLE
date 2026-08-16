@@ -1,0 +1,22 @@
+{
+  "slug": "lula-x-bolsonaro",
+  "name": "Lula x Bolsonaro",
+  "description": "Demo técnica da mecânica presente → pontos → equipe. Sem conteúdo de propaganda política — é apenas uma demonstração funcional da engine.",
+  "category": "battle",
+  "teams": [
+    { "name": "Lula", "image": "/assets/lula.jpg", "color": "#ef4444" },
+    { "name": "Bolsonaro", "image": "/assets/bolsonaro.jpg", "color": "#22c55e" }
+  ],
+  "gift_rules": [
+    { "team_index": 0, "gift_name": "Rose", "points": 5, "animation": "explosion", "sound": "gift" },
+    { "team_index": 0, "gift_name": "Capybara", "points": 50, "animation": "explosion", "sound": "gift" },
+    { "team_index": 0, "gift_name": "Boxing gloves", "points": 250, "animation": "glow", "sound": "big" },
+    { "team_index": 0, "gift_name": "Pistol", "points": 350, "animation": "glow", "sound": "big" },
+    { "team_index": 0, "gift_name": "Galaxy", "points": 750, "animation": "glow", "sound": "big" },
+    { "team_index": 1, "gift_name": "TikTok", "points": 5, "animation": "explosion", "sound": "gift" },
+    { "team_index": 1, "gift_name": "Doughnut", "points": 50, "animation": "explosion", "sound": "gift" },
+    { "team_index": 1, "gift_name": "Fruit", "points": 250, "animation": "glow", "sound": "big" },
+    { "team_index": 1, "gift_name": "Amazing", "points": 350, "animation": "glow", "sound": "big" },
+    { "team_index": 1, "gift_name": "Giraffe", "points": 750, "animation": "glow", "sound": "big" }
+  ]
+}

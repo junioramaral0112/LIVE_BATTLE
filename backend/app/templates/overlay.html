@@ -1,0 +1,497 @@
+<!doctype html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Live Battle — Overlay</title>
+<style>
+  :root {
+    --team-a: #ef4444;
+    --team-b: #22c55e;
+    --gold: #fbbf24;
+    --panel: rgba(10, 14, 26, 0.82);
+    --panel-border: rgba(255, 255, 255, 0.10);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; overflow: hidden; }
+  body {
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    background: radial-gradient(1400px 700px at 50% -20%, #12203c 0%, #060a14 60%);
+    color: #eef3fb;
+    display: flex; flex-direction: column;
+    user-select: none;
+  }
+  body.transparent { background: transparent; }
+  body.transparent .bg-panel { display: none; }
+
+  /* ── Conexão ── */
+  #conn {
+    position: absolute; top: 14px; left: 50%; transform: translateX(-50%);
+    display: flex; align-items: center; gap: 8px;
+    padding: 8px 18px; border-radius: 999px;
+    font-size: 13px; font-weight: 800; letter-spacing: 0.08em;
+    background: var(--panel); border: 1px solid var(--panel-border);
+    z-index: 30; transition: opacity .3s ease;
+  }
+  #conn .dot { width: 9px; height: 9px; border-radius: 50%; }
+  #conn.live .dot { background: #34d399; box-shadow: 0 0 10px #34d399; animation: pulse 1.6s infinite; }
+  #conn.reconnecting .dot { background: #f59e0b; animation: pulse .8s infinite; }
+  #conn.offline .dot { background: #ef4444; }
+  @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: .3; } }
+
+  /* ── Cabeçalho da battle ── */
+  #battle-name {
+    text-align: center; margin-top: 44px;
+    font-size: 22px; font-weight: 900; letter-spacing: .04em;
+    text-shadow: 0 2px 12px rgba(0,0,0,.6);
+  }
+
+  /* ── Arena ── */
+  #arena {
+    flex: 1; display: flex; align-items: center; justify-content: center;
+    gap: 26px; padding: 12px 48px;
+  }
+  .team {
+    flex: 1; max-width: 380px; text-align: center;
+    background: var(--panel); border: 1px solid var(--panel-border);
+    border-radius: 24px; padding: 22px 18px 26px;
+    position: relative; overflow: hidden;
+    backdrop-filter: blur(6px);
+    transition: box-shadow .3s ease;
+  }
+  .team.glow-a { box-shadow: 0 0 60px rgba(239, 68, 68, .55); }
+  .team.glow-b { box-shadow: 0 0 60px rgba(34, 197, 94, .55); }
+  .team img { width: 110px; height: 110px; object-fit: cover; border-radius: 22px; border: 3px solid rgba(255,255,255,.18); }
+  .team .tname { font-size: 26px; font-weight: 900; margin-top: 10px; letter-spacing: -.02em; }
+  .team .score {
+    font-size: 74px; font-weight: 900; line-height: 1;
+    margin-top: 8px; letter-spacing: -.04em;
+    font-variant-numeric: tabular-nums;
+  }
+  .team .tvotes { font-size: 13px; opacity: .65; margin-top: 6px; }
+
+  .center-col { display: flex; flex-direction: column; align-items: center; gap: 16px; }
+  .vs {
+    font-size: 34px; font-weight: 900; letter-spacing: .1em;
+    background: var(--panel); border: 1px solid var(--panel-border);
+    border-radius: 18px; padding: 8px 20px;
+  }
+  #bar {
+    width: 90px; height: 16px; border-radius: 999px;
+    background: rgba(255,255,255,.12); overflow: hidden;
+  }
+  #bar-fill { height: 100%; width: 50%; background: linear-gradient(90deg, var(--team-a), var(--team-b)); transition: width .6s cubic-bezier(.22,1,.36,1); }
+
+  /* ── PRESENTE = VOTO ── */
+  #gift-strip { text-align: center; padding: 4px 24px 10px; }
+  #gift-strip .label { font-size: 13px; font-weight: 800; letter-spacing: .12em; opacity: .7; }
+  #gift-chips { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+  .chip {
+    display: inline-flex; align-items: center; gap: 7px;
+    padding: 5px 12px; border-radius: 999px; font-size: 13px; font-weight: 700;
+    background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.14);
+  }
+  .chip .gift-name { max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .chip .pts { opacity: .9; }
+
+  /* ── Top apoiadores ── */
+  #ranking { display: flex; justify-content: center; align-items: flex-end; gap: 26px; padding: 0 24px 26px; }
+  .supporter { text-align: center; width: 150px; }
+  .supporter .avatar {
+    width: 62px; height: 62px; border-radius: 50%; object-fit: cover;
+    border: 3px solid rgba(255,255,255,.25); background: rgba(255,255,255,.08);
+  }
+  .supporter.first .avatar { width: 92px; height: 92px; border-color: var(--gold); box-shadow: 0 0 26px rgba(251, 191, 36, .5); }
+  .supporter .medal { font-size: 18px; }
+  .supporter .uname {
+    margin-top: 6px; font-size: 13px; font-weight: 700;
+    background: rgba(0,0,0,.5); border-radius: 8px; padding: 3px 10px;
+    max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .supporter .pts { font-size: 14px; font-weight: 900; color: var(--gold); margin-top: 2px; }
+
+  /* ── Último gift ── */
+  #last-gift {
+    position: absolute; top: 92px; right: 26px; z-index: 25;
+    display: flex; align-items: center; gap: 12px;
+    background: var(--panel); border: 1px solid var(--panel-border);
+    border-radius: 18px; padding: 12px 18px;
+    font-size: 15px; font-weight: 700;
+    transform: translateX(120%); transition: transform .35s cubic-bezier(.22,1,.36,1);
+  }
+  #last-gift.show { transform: none; }
+  #last-gift .lg-points { color: var(--gold); font-size: 20px; font-weight: 900; }
+
+  /* ── Join toast ── */
+  #join-toast {
+    position: absolute; bottom: 110px; left: 50%; transform: translateX(-50%) translateY(20px);
+    background: var(--panel); border: 1px solid var(--panel-border);
+    border-radius: 999px; padding: 8px 20px; font-size: 14px; font-weight: 600;
+    opacity: 0; transition: all .3s ease; z-index: 20; pointer-events: none;
+  }
+  #join-toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* ── Partículas ── */
+  .particle {
+    position: absolute; width: 10px; height: 10px; border-radius: 50%;
+    pointer-events: none; z-index: 40;
+    animation: fly .9s ease-out forwards;
+  }
+  @keyframes fly {
+    to { transform: translate(var(--dx), var(--dy)) scale(0); opacity: 0; }
+  }
+
+  .audio-hint {
+    position: absolute; bottom: 8px; right: 12px; font-size: 11px; opacity: .45; z-index: 5;
+  }
+</style>
+</head>
+<body>
+  <div id="conn" class="offline"><span class="dot"></span><span id="conn-text">CONECTANDO…</span></div>
+  <div id="battle-name"></div>
+
+  <div id="arena">
+    <div class="team" id="team-a">
+      <img id="img-a" alt="" style="display:none">
+      <div class="tname" id="name-a">—</div>
+      <div class="score" id="score-a">0</div>
+      <div class="tvotes" id="votes-a">0 votos</div>
+    </div>
+
+    <div class="center-col">
+      <div class="vs">VS</div>
+      <div id="bar"><div id="bar-fill"></div></div>
+    </div>
+
+    <div class="team" id="team-b">
+      <img id="img-b" alt="" style="display:none">
+      <div class="tname" id="name-b">—</div>
+      <div class="score" id="score-b">0</div>
+      <div class="tvotes" id="votes-b">0 votos</div>
+    </div>
+  </div>
+
+  <div id="gift-strip">
+    <div class="label">🎁 PRESENTE = VOTO</div>
+    <div id="gift-chips"></div>
+  </div>
+
+  <div id="ranking"></div>
+
+  <div id="last-gift">
+    <div id="lg-text">—</div>
+    <div class="lg-points" id="lg-points"></div>
+  </div>
+  <div id="join-toast"></div>
+  <div class="audio-hint">🔊 clique para ativar o som</div>
+
+<script>
+(function () {
+  "use strict";
+  var PUBLIC_ID = "__PUBLIC_ID__";
+  var transparent = /[?&]bg=transparent/.test(location.search);
+  if (transparent) document.body.classList.add("transparent");
+
+  var ws = null;
+  var attempt = 0;
+  var lastMessageAt = Date.now();
+  var watchdog = null;
+  var audioCtx = null;
+  var teams = [];
+  var giftRules = [];
+  var state = {
+    scores: {}, votes: {},
+    status: "live",
+    battleName: ""
+  };
+
+  // ── Conexão com reconexão (backoff 1→2→4→8→10s) ──
+  function wsUrl() {
+    var proto = location.protocol === "https:" ? "wss://" : "ws://";
+    return proto + location.host + "/ws/overlay/" + PUBLIC_ID;
+  }
+
+  function setConn(mode, text) {
+    var el = document.getElementById("conn");
+    el.className = mode;
+    document.getElementById("conn-text").textContent = text;
+  }
+
+  function connect() {
+    if (ws) { try { ws.onclose = null; ws.close(); } catch (e) {} }
+    ws = new WebSocket(wsUrl());
+    setConn("reconnecting", attempt === 0 ? "CONECTANDO…" : "RECONECTANDO…");
+
+    ws.onopen = function () {
+      attempt = 0;
+      lastMessageAt = Date.now();
+      startWatchdog();
+    };
+
+    ws.onmessage = function (e) {
+      lastMessageAt = Date.now();
+      var msg;
+      try { msg = JSON.parse(e.data); } catch (err) { return; }
+
+      if (msg.type === "ping") { ws.send("pong"); return; }
+
+      if (msg.type === "snapshot") {
+        setConn("live", "🟢 LIVE");
+        applySnapshot(msg);
+        return;
+      }
+      if (msg.type === "vote") {
+        setConn("live", "🟢 LIVE");
+        applyVote(msg);
+        return;
+      }
+      if (msg.type === "join") {
+        showJoin(msg.username);
+        return;
+      }
+      if (msg.type === "reset") { applySnapshot(msg); return; }
+      if (msg.type === "status") {
+        state.status = msg.status;
+        setConn(msg.status === "live" ? "live" : "reconnecting", msg.status === "live" ? "🟢 LIVE" : "⏸ PAUSADA");
+      }
+    };
+
+    ws.onclose = function () { scheduleReconnect(); };
+    ws.onerror = function () { /* onclose será chamado em seguida */ };
+  }
+
+  function scheduleReconnect() {
+    setConn("offline", "CONEXÃO PERDIDA");
+    stopWatchdog();
+    var delay = Math.min(1000 * Math.pow(2, attempt), 10000);
+    attempt += 1;
+    setTimeout(connect, delay);
+  }
+
+  function startWatchdog() {
+    stopWatchdog();
+    watchdog = setInterval(function () {
+      if (Date.now() - lastMessageAt > 45000) {
+        try { ws.close(); } catch (e) {}
+      }
+    }, 10000);
+  }
+  function stopWatchdog() { if (watchdog) { clearInterval(watchdog); watchdog = null; } }
+
+  // ── Render ──
+  function fmt(n) { return (n || 0).toLocaleString("pt-BR"); }
+
+  function applySnapshot(s) {
+    teams = s.teams || [];
+    giftRules = s.gift_rules || [];
+    state.scores = s.scores || {};
+    state.votes = s.votes || {};
+    state.status = s.session.status;
+    state.battleName = s.session.battle_name;
+
+    document.getElementById("battle-name").textContent = s.session.battle_name || "";
+    renderTeams();
+    renderBar();
+    renderRanking(s.top_supporters || []);
+    renderGiftRules();
+  }
+
+  function applyVote(v) {
+    state.scores = v.scores || state.scores;
+    state.votes = v.votes || state.votes;
+    renderTeams();
+    renderBar();
+    renderRanking(v.top_supporters || []);
+    showLastGift(v);
+    playEffect(v);
+    playSound(v.sound, v.points);
+  }
+
+  function teamEls(id) {
+    return {
+      name: document.getElementById("name-" + id),
+      score: document.getElementById("score-" + id),
+      votes: document.getElementById("votes-" + id),
+      img: document.getElementById("img-" + id),
+      card: document.getElementById("team-" + id),
+    };
+  }
+
+  function renderTeams() {
+    [["a", 0], ["b", 1]].forEach(function (pair) {
+      var key = pair[0], idx = pair[1];
+      var t = teams[idx];
+      var el = teamEls(key);
+      if (!t) {
+        el.card.style.display = "none";
+        return;
+      }
+      el.card.style.display = "";
+      el.name.textContent = t.name;
+      el.name.style.color = t.color || "#fff";
+      el.score.textContent = fmt(state.scores[String(t.id)]);
+      el.votes.textContent = fmt(state.votes[String(t.id)]) + " votos";
+      if (t.image_url) {
+        el.img.src = t.image_url;
+        el.img.style.display = "";
+      } else {
+        el.img.style.display = "none";
+      }
+      el.card.style.borderColor = (t.color || "rgba(255,255,255,.1)");
+    });
+  }
+
+  function renderBar() {
+    if (teams.length < 2) return;
+    var a = state.scores[String(teams[0].id)] || 0;
+    var b = state.scores[String(teams[1].id)] || 0;
+    var total = a + b;
+    var pct = total > 0 ? (a / total) * 100 : 50;
+    var fill = document.getElementById("bar-fill");
+    fill.style.width = pct + "%";
+    fill.style.background = "linear-gradient(90deg, " + (teams[0].color || "#ef4444") + ", " + (teams[1].color || "#22c55e") + ")";
+  }
+
+  function renderRanking(top) {
+    var box = document.getElementById("ranking");
+    box.innerHTML = "";
+    // Renderiza EXATAMENTE os apoiadores existentes — sem slots vazios/stale
+    var medals = ["🥇", "🥈", "🥉"];
+    top.forEach(function (s, i) {
+      var div = document.createElement("div");
+      div.className = "supporter" + (i === 0 ? " first" : "");
+      var avatar = s.avatar
+        ? '<img class="avatar" src="' + s.avatar.replace(/"/g, "&quot;") + '" alt="">'
+        : '<div class="avatar"></div>';
+      div.innerHTML =
+        avatar +
+        '<div class="medal">' + (medals[i] || "") + "</div>" +
+        '<div class="uname">@' + escapeHtml(s.username) + "</div>" +
+        '<div class="pts">' + fmt(s.points) + " pts</div>";
+      box.appendChild(div);
+    });
+  }
+
+  function renderGiftRules() {
+    var box = document.getElementById("gift-chips");
+    box.innerHTML = "";
+    giftRules.forEach(function (r) {
+      var team = teams.find(function (t) { return t.id === r.team_id; });
+      var chip = document.createElement("span");
+      chip.className = "chip";
+      chip.innerHTML =
+        '<span class="gift-name">' + escapeHtml(r.gift_name || ("Gift #" + r.gift_id)) + "</span>" +
+        '<span class="pts" style="color:' + (team ? team.color : "#fff") + '">+' + r.points + "</span>";
+      chip.title = (team ? team.name : "?") + " · +" + r.points + " pontos";
+      box.appendChild(chip);
+    });
+  }
+
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+
+  // ── Último gift ──
+  var giftTimer = null;
+  function showLastGift(v) {
+    var el = document.getElementById("last-gift");
+    var team = teams.find(function (t) { return t.id === v.team_id; });
+    document.getElementById("lg-text").innerHTML =
+      "<span style='color:" + (team ? team.color : "#fff") + "'>🔥 @" + escapeHtml(v.username) + "</span> enviou " +
+      escapeHtml(v.gift_name) + (v.quantity > 1 ? " ×" + v.quantity : "");
+    document.getElementById("lg-points").textContent = "+" + fmt(v.points);
+    el.classList.add("show");
+    if (giftTimer) clearTimeout(giftTimer);
+    giftTimer = setTimeout(function () { el.classList.remove("show"); }, 4000);
+  }
+
+  function showJoin(username) {
+    var el = document.getElementById("join-toast");
+    el.textContent = "👋 @" + username + " entrou na live";
+    el.classList.add("show");
+    setTimeout(function () { el.classList.remove("show"); }, 3000);
+  }
+
+  // ── Efeitos ──
+  function playEffect(v) {
+    var team = teams.find(function (t) { return t.id === v.team_id; });
+    var idx = teams.indexOf(team);
+    var anim = v.animation;
+    if (anim === "explosion") burst(team ? team.color : "#fbbf24", 26);
+    else if (anim === "glow") burst(team ? team.color : "#fbbf24", 40);
+    if (idx === 0) flashGlow("team-a");
+    if (idx === 1) flashGlow("team-b");
+  }
+
+  function burst(color, count) {
+    var area = document.getElementById("arena");
+    for (var i = 0; i < count; i++) {
+      var p = document.createElement("div");
+      p.className = "particle";
+      p.style.background = color;
+      var angle = Math.random() * Math.PI * 2;
+      var dist = 120 + Math.random() * 260;
+      p.style.setProperty("--dx", Math.cos(angle) * dist + "px");
+      p.style.setProperty("--dy", Math.sin(angle) * dist + "px");
+      p.style.left = 50 + "%";
+      p.style.top = 50 + "%";
+      area.appendChild(p);
+      setTimeout(function () { p.remove(); }, 950);
+    }
+  }
+
+  function flashGlow(id) {
+    var card = document.getElementById(id);
+    var glowClass = id === "team-a" ? "glow-a" : "glow-b";
+    card.classList.add(glowClass);
+    setTimeout(function () { card.classList.remove(glowClass); }, 900);
+  }
+
+  // ── Som (WebAudio sintetizado — sem dependências externas) ──
+  function ensureAudio() {
+    if (!audioCtx) {
+      try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return null; }
+    }
+    if (audioCtx.state === "suspended") audioCtx.resume();
+    return audioCtx;
+  }
+
+  function playSound(kind, points) {
+    if (!kind) return;
+    var ctx = ensureAudio();
+    if (!ctx) return;
+    var t = ctx.currentTime;
+    function tone(freq, start, dur, vol, type) {
+      var osc = ctx.createOscillator();
+      var gain = ctx.createGain();
+      osc.type = type || "sine";
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(vol, t + start);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + start + dur);
+      osc.connect(gain).connect(ctx.destination);
+      osc.start(t + start);
+      osc.stop(t + start + dur + 0.05);
+    }
+    if (kind === "big" || points >= 250) {
+      tone(523.25, 0, 0.18, 0.16, "triangle");
+      tone(659.25, 0.06, 0.18, 0.16, "triangle");
+      tone(783.99, 0.12, 0.3, 0.2, "triangle");
+    } else {
+      tone(880, 0, 0.12, 0.12, "sine");
+    }
+  }
+
+  document.addEventListener("click", function () {
+    ensureAudio();
+    var hint = document.querySelector(".audio-hint");
+    if (hint) setTimeout(function () { hint.style.opacity = "0"; }, 2500);
+  });
+
+  // ── Start ──
+  connect();
+})();
+</script>
+</body>
+</html>
