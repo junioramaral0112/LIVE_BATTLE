@@ -45,21 +45,31 @@ python -m venv venv
 venv\Scripts\activate          # Windows (ou source venv/bin/activate no Linux)
 pip install -r requirements.txt
 copy .env.example .env         # ajuste SECRET_KEY e TIKTOK_USER
-python -m app.main             # ou: uvicorn app.main:app --host 0.0.0.0 --port 8000
 
-# 2. Frontend (desenvolvimento)
+# 2. Frontend (uma vez)
 cd ../frontend
 npm install
-npm run dev                    # http://localhost:5173
+npm run build                  # gera dist/ — o backend serve o dashboard
 ```
 
 Ou use os scripts prontos:
 
 ```powershell
-.\scripts\start-backend.ps1
-.\scripts\start-frontend.ps1
+.\scripts\start-backend.ps1    # sobe TUDO em http://localhost:8000 (produção local)
+.\scripts\start-frontend.ps1   # dashboard em dev (http://localhost:5173)
 .\scripts\run-tests.ps1
 ```
+
+## ▶️ Forma única de execução
+
+| Modo | Como rodar | URLs |
+|---|---|---|
+| **Produção local (recomendado)** | Só o backend: `.\scripts\start-backend.ps1` (ou `python -m app.main`) | **Tudo em `http://localhost:8000`** — dashboard, API, overlay e imagens |
+| **Desenvolvimento** | Backend em :8000 **+** frontend dev em :5173 (`.\scripts\start-frontend.ps1`) | Dashboard: http://localhost:5173 · API/overlay: http://localhost:8000 |
+
+> Em produção local, abra **somente** `http://localhost:8000` — o backend serve o
+> dashboard buildado (`frontend/dist`), os assets JS/CSS em `/static`, as imagens
+> em `/assets` e o overlay em `/overlay/{public_id}`.
 
 ## 🔑 Primeiro acesso
 
@@ -72,10 +82,27 @@ Ou use os scripts prontos:
 1. Entre no dashboard com a conta demo.
 2. Abra a battle **Lula x Bolsonaro** (já vem com 10 Gift Rules).
 3. Na aba **Controle da Live** → **INICIAR LIVE**.
-4. Clique em **ABRIR OVERLAY** (ou copie a URL para o OBS como fonte de navegador).
+4. Clique em **ABRIR OVERLAY** (ou copie a URL para o OBS/LIVE Studio como fonte de navegador).
 5. No simulador, envie `Rose` → +5 para Lula; `Galaxy` → +750; `TikTok` → +5 para Bolsonaro.
 6. O overlay atualiza na hora: placar, barra, ranking e efeitos.
 7. **FINALIZAR LIVE** preserva o resultado no **Histórico**.
+
+## 📺 COMO USAR NO TIKTOK LIVE STUDIO
+
+1. **Inicie o Live Battle** — `.\scripts\start-backend.ps1` e entre no dashboard.
+2. **Inicie a LIVE** — Dashboard → sua battle → aba **Controle da Live** → **INICIAR LIVE**.
+3. **Copie a URL do overlay** — clique em **COPIAR URL** (formato: `http://localhost:8000/overlay/{public_id}`).
+4. **Adicione a fonte** — no LIVE Studio, adicione uma fonte **Navegador/Página Web** (quando o ambiente suportar fontes web) e cole a URL.
+5. **Configure a resolução** — 1920×1080 (16:9); o overlay se adapta ao tamanho da fonte.
+6. **Posicione o overlay** — arrange a fonte na cena (canto superior ou inferior, conforme seu layout).
+7. **Inicie a transmissão** — o overlay mostra 🟢 LIVE quando conectado; se cair, reconecta sozinho.
+
+### OBS Studio (Browser Source)
+
+1. Fontes → **+** → **Navegador**.
+2. URL: a mesma do overlay. Resolução: 1920×1080, FPS 30.
+3. Em cenas ao vivo com fundo transparente, use `?bg=transparent` no fim da URL.
+4. Teste antes: envie um gift no **simulador** do dashboard e confirme o placar no OBS.
 
 ## 📡 Integração TikTok — honestidade total
 

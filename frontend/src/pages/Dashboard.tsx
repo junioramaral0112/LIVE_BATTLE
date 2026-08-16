@@ -119,6 +119,7 @@ export default function Dashboard() {
           </div>
         </div>
       ) : (
+
         <div className="battle-grid">
           {battles.map((b) => (
             <div className="card battle-card" key={b.id} onClick={() => navigate(`/app/battles/${b.id}`)}>
@@ -139,6 +140,24 @@ export default function Dashboard() {
           ))}
         </div>
       )}
+
+      <div className="card mt">
+        <h3 style={{ marginTop: 0 }}>🎁 COMO FUNCIONA — cada presente é um voto</h3>
+        <div className="stats" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))" }}>
+          {[
+            "1️⃣ Crie sua Battle",
+            "2️⃣ Configure as equipes",
+            "3️⃣ Defina os Gifts",
+            "4️⃣ Inicie sua LIVE",
+            "5️⃣ Cada presente enviado vira pontos para uma equipe",
+            "6️⃣ O placar aparece em tempo real no overlay",
+          ].map((step) => (
+            <div className="stat" key={step} style={{ fontSize: 13 }}>
+              <span style={{ textTransform: "none", letterSpacing: 0 }}>{step}</span>
+            </div>
+          ))}
+        </div>
+      </div>
     </div>
   );
 }

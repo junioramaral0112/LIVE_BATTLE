@@ -118,6 +118,7 @@ def overlay_page(public_id: str):
 
 
 # ── Arquivos estáticos ──
+# /assets  → imagens dos templates e da aplicação (NÃO o build do frontend)
 assets_dir = Path(settings.ASSETS_DIR)
 if assets_dir.is_dir():
     app.mount("/assets", StaticFiles(directory=str(assets_dir)), name="assets")
@@ -126,8 +127,15 @@ uploads_dir = Path(settings.STORAGE_DIR) / "uploads"
 uploads_dir.mkdir(parents=True, exist_ok=True)
 app.mount("/uploads", StaticFiles(directory=str(uploads_dir)), name="uploads")
 
-# ── Dashboard (SPA buildada) em produção ──
+# ── Dashboard (SPA buildada) ──
 _dist = Path(settings.FRONTEND_DIST)
+
+# /static → JS/CSS do dashboard buildado (Vite assetsDir = "static").
+# Sem este mount, o index.html referenciaria /assets/index-*.js — que colidiria
+# com o mount de IMAGENS acima → 404 nos assets → página branca.
+if (_dist / "static").is_dir():
+    app.mount("/static", StaticFiles(directory=str(_dist / "static")), name="static")
+
 if _dist.is_dir() and (_dist / "index.html").exists():
 
     @app.get("/{full_path:path}", include_in_schema=False)
