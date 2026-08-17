@@ -3,90 +3,70 @@
 ## Topologia recomendada
 
 ```
-GitHub: junioramaral0112/LIVE_BATTLE
+GitHub: junioramaral0112/LIVE_BATTLE (branch deploy/production)
    │
    ├──▶ VERCEL (frontend estático — frontend/dist)
-   │      Dashboard: https://livebattle.vercel.app
-   │      Env: VITE_API_URL, VITE_OVERLAY_URL (apontam para o backend)
+   │      Dashboard: https://livebattle-XXX.vercel.app
+   │      Env: VITE_API_URL, VITE_OVERLAY_URL (apontam para o Railway)
    │
-   └──▶ BACKEND PERSISTENTE (VPS/VM com processo de longa duração)
-          FastAPI + WebSocket + TikTokLive + SQLite (com backup)
-          https://api.SEU-DOMINIO.com
-          ├── /health            (health check)
+   └──▶ RAILWAY (backend persistente — processo de longa duração)
+          FastAPI + WebSocket + TikTokLive + SQLite em VOLUME /data
+          https://livebattle-production.up.railway.app
+          ├── /health            (healthcheck do Railway)
           ├── /api/...           (REST autenticada)
-          ├── /ws/overlay/{id}   (WebSocket do overlay)
+          ├── /ws/overlay/{id}   (WebSocket do overlay — wss automático)
           ├── /overlay/{id}      (página do overlay Battle Pro)
-          ├── /assets, /uploads  (imagens/áudio)
-          └── /docs              (Swagger)
+          └── /assets, /uploads  (imagens/áudio)
 ```
 
 **Por que o backend NÃO pode ser serverless (Vercel Functions):**
 - o **TikTokLive** precisa de um processo persistente mantendo o WebSocket com a live aberto por horas;
 - o **WebSocket do overlay** (`/ws`) exige conexões de longa duração — serverless congela/derruba;
 - o **estado quente das lives** (placar em memória, reconstruído do SQLite) vive no processo (1 worker);
-- o **SQLite** precisa de filesystem persistente (serverless tem filesystem efêmero).
+- o **SQLite** precisa de volume persistente (container é efêmero).
 
-Não sacrificar o TikTokLive para caber na Vercel.
+## 1. Backend — Railway (configuração manual, passo a passo)
 
-## 1. Backend (VPS ou VM persistente)
+> Preparado: `Dockerfile` + `railway.json` (healthcheck `/health`, restart ON_FAILURE) já estão no repo.
 
-```bash
-cd /opt/livebattle
-git clone https://github.com/junioramaral0112/LIVE_BATTLE.git .
-cd backend
-python3 -m venv venv && source venv/bin/activate
-pip install -r requirements.txt
-cp .env.example .env   # e configure abaixo
-python -m app.main     # ou via systemd (exemplo abaixo)
-```
+1. Crie a conta em **railway.com** (login com GitHub).
+2. **New Project → Deploy from GitHub** → selecione `junioramaral0112/LIVE_BATTLE`.
+3. Branch: `deploy/production` (ou `main` após o merge).
+4. **Volume:** aba *Volumes* do serviço → **Add Volume** → Mount Path: **`/data`** (obrigatório — o SQLite e os uploads vivem lá).
+5. **Variables** (aba do serviço):
 
-### Variáveis obrigatórias em produção (backend `.env`)
-
-| Variável | Valor de produção |
+| Variável | Valor |
 |---|---|
 | `ENV` | `production` |
-| `SECRET_KEY` | **obrigatório trocar** — `openssl rand -hex 32` (NUNCA o default de dev) |
-| `DATABASE_URL` | SQLite persistente em disco real: `sqlite:///../storage/livebattle.db` (a pasta storage fica FORA de qualquer filesystem efêmero) — ou PostgreSQL |
-| `TIKTOK_USER` | username TikTok do streamer (ou configure no Perfil do dashboard) |
-| `ALLOWED_ORIGINS` | origens extras permitidas no WS (o `Origin: null` do OBS/LIVE Studio é SEMPRE aceito — o overlay é somente leitura, protegido pelo `public_id`) |
-| `CORS_ORIGINS` | origem do dashboard no Vercel (ex.: `https://livebattle.vercel.app`) |
-| `DEMO_EMAIL` / `DEMO_PASSWORD` | em produção, troque a senha demo ou remova o seed |
+| `PORT` | (o Railway injeta automaticamente — não definir) |
+| `SECRET_KEY` | `openssl rand -hex 32` (gerar e colar) |
+| `DATABASE_URL` | `sqlite:////data/livebattle.db` |
+| `STORAGE_DIR` | `/data` |
+| `ASSETS_DIR` | `/app/assets` (padrão da imagem) |
+| `TEMPLATES_DIR` | `/app/templates` (padrão da imagem) |
+| `TIKTOK_USER` | username TikTok do streamer (ou configurar depois no Perfil do dashboard) |
+| `ALLOWED_ORIGINS` | (vazio por ora — o `Origin: null` do OBS/LIVE Studio é sempre aceito; o acesso é protegido pelo `public_id`) |
+| `CORS_ORIGINS` | a URL do dashboard no Vercel (ex.: `https://livebattle-XXX.vercel.app`) — adicionar após o deploy do Vercel |
+| `DEMO_EMAIL` / `DEMO_PASSWORD` | troque a senha demo ou remova em produção |
 
-### systemd (exemplo)
+6. **Deploy** → o deployment só fica **Active** quando `/health` responder 200.
+7. Em **Settings → Networking** pegue o domínio público: `https://SEU-SERVICO.up.railway.app`.
 
-```ini
-[Unit]
-Description=Live Battle backend
-After=network.target
+### Validação do Railway
 
-[Service]
-WorkingDirectory=/opt/livebattle/backend
-ExecStart=/opt/livebattle/backend/venv/bin/python -m app.main
-Restart=always
-Environment=PYTHONUNBUFFERED=1
-
-[Install]
-WantedBy=multi-user.target
+```bash
+curl https://SEU-SERVICO.up.railway.app/health   # {"status":"ok"}
+curl https://SEU-SERVICO.up.railway.app/api/health
 ```
 
-### HTTPS + WSS (Caddy — recomendado pela simplicidade)
-
-```
-api.SEU-DOMINIO.com {
-    reverse_proxy 127.0.0.1:8000
-}
-```
-
-O Caddy emite certificado automaticamente. O overlay usa `wss://` sozinho quando a página é HTTPS.
-
-## 2. Frontend (Vercel)
+## 2. Frontend — Vercel
 
 1. Na Vercel: **Add New Project** → importar `junioramaral0112/LIVE_BATTLE`.
 2. Framework: **Vite** · Root Directory: `frontend` · Build: `npm run build` · Output: `frontend/dist`.
 3. Environment Variables:
-   - `VITE_API_URL=https://api.SEU-DOMINIO.com`
-   - `VITE_OVERLAY_URL=https://api.SEU-DOMINIO.com`
-4. Deploy. **Nenhum localhost no código** — as URLs vêm dessas variáveis no build.
+   - `VITE_API_URL=https://SEU-SERVICO.up.railway.app`
+   - `VITE_OVERLAY_URL=https://SEU-SERVICO.up.railway.app`
+4. Deploy. Após pegar a URL do Vercel, adicionar `CORS_ORIGINS` no Railway e redeployar.
 
 > O overlay NÃO é servido pelo Vercel: ele vive no backend (mesmo host do WebSocket),
 > que injeta o `public_id` e serve `/assets`. O dashboard apenas gera o link.
