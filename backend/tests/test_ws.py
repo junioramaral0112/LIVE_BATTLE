@@ -100,6 +100,18 @@ def test_heartbeat_ping(client, live_public_id, monkeypatch):
 
 
 # ── Validação de origem ──
+def test_null_origin_allowed_even_with_strict_list(client, live_public_id, monkeypatch):
+    """OBS/TikTok LIVE Studio enviam Origin null/ausente — SEMPRE permitido (overlay é somente leitura)."""
+    settings = get_settings()
+    monkeypatch.setattr(settings, "ALLOWED_ORIGINS", "https://dashboard.legitimo.com")
+
+    with client.websocket_connect(
+        f"/ws/overlay/{live_public_id}", headers={"origin": "null"}
+    ) as ws:
+        data = ws.receive_json()
+        assert data["type"] == "snapshot"
+
+
 def test_origin_rejected_when_not_allowed(client, live_public_id, monkeypatch):
     settings = get_settings()
     monkeypatch.setattr(settings, "ALLOWED_ORIGINS", "https://dashboard.legitimo.com")

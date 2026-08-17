@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { api, type Battle, type HistoryEntry, type Snapshot } from "../api";
+import { api, overlayUrl, type Battle, type HistoryEntry, type Snapshot } from "../api";
 import { useAuth } from "../auth";
 import { useToast } from "../components/Toast";
 
@@ -42,7 +42,7 @@ export default function Dashboard() {
   }, [load]);
 
   function copyOverlayUrl(publicId: string) {
-    const url = `${window.location.origin}/overlay/${publicId}`;
+    const url = overlayUrl(publicId);
     navigator.clipboard?.writeText(url).then(
       () => show("Link do overlay copiado!"),
       () => show(url),
@@ -86,7 +86,7 @@ export default function Dashboard() {
             <button className="btn btn-primary" onClick={() => navigate(`/app/battles/${activeLive ? battles.find((b) => b.name === activeLive.battle_name)?.id : ""}`)}>
               ABRIR CONTROLE
             </button>
-            <a className="btn" href={`/overlay/${activeLive.public_id}`} target="_blank" rel="noreferrer">
+            <a className="btn" href={overlayUrl(activeLive.public_id)} target="_blank" rel="noreferrer">
               ABRIR OVERLAY
             </a>
             <button className="btn" onClick={() => copyOverlayUrl(activeLive.public_id)}>

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { useParams } from "react-router-dom";
-import { api, type Battle, type GiftRule, type Snapshot } from "../api";
+import { api, overlayUrl, type Battle, type GiftRule, type Snapshot } from "../api";
 import Modal from "../components/Modal";
 import { useToast } from "../components/Toast";
 
@@ -126,14 +126,14 @@ export default function BattleDetail() {
 
   function copyOverlay() {
     if (!liveId) return;
-    const url = `${window.location.origin}/overlay/${liveId}`;
+    const url = overlayUrl(liveId);
     navigator.clipboard?.writeText(url).then(
       () => show("Link copiado!"),
       () => show(url),
     );
   }
 
-  const overlayUrl = liveId ? `${window.location.origin}/overlay/${liveId}` : null;
+  const overlayPageUrl = liveId ? overlayUrl(liveId) : null;
 
   return (
     <div>
@@ -187,9 +187,9 @@ export default function BattleDetail() {
                     <button className="btn btn-danger" onClick={() => setConfirmAction("finish")}>FINALIZAR LIVE</button>
                   </>
                 )}
-                {overlayUrl && (
+                {overlayPageUrl && (
                   <>
-                    <a className="btn" href={overlayUrl} target="_blank" rel="noreferrer">🖥 ABRIR OVERLAY</a>
+                    <a className="btn" href={overlayPageUrl} target="_blank" rel="noreferrer">🖥 ABRIR OVERLAY</a>
                     <button className="btn" onClick={copyOverlay}>COPIAR URL</button>
                   </>
                 )}
@@ -286,12 +286,12 @@ export default function BattleDetail() {
       {tab === "overlay" && (
         <div className="card">
           <h3 style={{ marginTop: 0 }}>URL do Overlay</h3>
-          {overlayUrl ? (
+          {overlayPageUrl ? (
             <>
               <div className="row">
-                <input className="input" readOnly value={overlayUrl} style={{ flex: 1 }} />
+                <input className="input" readOnly value={overlayPageUrl} style={{ flex: 1 }} />
                 <button className="btn btn-primary" onClick={copyOverlay}>COPIAR URL</button>
-                <a className="btn" href={overlayUrl} target="_blank" rel="noreferrer">ABRIR</a>
+                <a className="btn" href={overlayPageUrl} target="_blank" rel="noreferrer">ABRIR</a>
               </div>
               <p className="muted mt">
                 <b>OBS Studio:</b> Adicionar fonte → Navegador → colar a URL (resolução 1920×1080).

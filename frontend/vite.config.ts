@@ -12,6 +12,7 @@ export default defineConfig({
       "/api": { target: "http://localhost:8000", changeOrigin: true },
       "/assets": { target: "http://localhost:8000", changeOrigin: true },
       "/uploads": { target: "http://localhost:8000", changeOrigin: true },
+      "/overlay": { target: "http://localhost:8000", changeOrigin: true },
       "/ws": { target: "ws://localhost:8000", ws: true },
     },
   },

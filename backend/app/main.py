@@ -102,6 +102,12 @@ def health() -> dict:
     return {"status": "ok", "app": settings.APP_NAME}
 
 
+@app.get("/health")
+def health_simple() -> dict:
+    """Health check público (ETAPA 7 do deploy)."""
+    return {"status": "ok"}
+
+
 # ── WebSocket do overlay (somente leitura) ──
 @app.websocket("/ws/overlay/{public_id}")
 async def ws_overlay(websocket: WebSocket, public_id: str):

@@ -2,6 +2,19 @@
 
 const TOKEN_KEY = "lb_token";
 
+// Base da API — definida via variável de ambiente no build (NUNCA hardcoded).
+// Desenvolvimento: vazio → mesmo origin (Vite faz proxy para :8000).
+// Produção (Vercel): VITE_API_URL=https://api.seu-dominio.com
+const API_BASE = (import.meta.env.VITE_API_URL || "").replace(/\/$/, "");
+
+// Base do overlay — o overlay vive no backend (junto com o WebSocket).
+// Produção: VITE_OVERLAY_URL=https://api.seu-dominio.com
+const OVERLAY_BASE = (import.meta.env.VITE_OVERLAY_URL || "").replace(/\/$/, "");
+
+export function overlayUrl(publicId: string): string {
+  return `${OVERLAY_BASE}/overlay/${publicId}`;
+}
+
 export function getToken(): string | null {
   return localStorage.getItem(TOKEN_KEY);
 }
@@ -30,7 +43,7 @@ export async function api<T = unknown>(
   const token = getToken();
   if (token) headers.Authorization = `Bearer ${token}`;
 
-  const res = await fetch(path, { ...options, headers });
+  const res = await fetch(API_BASE + path, { ...options, headers });
   if (res.status === 401) {
     setToken(null);
     window.dispatchEvent(new Event("lb:unauthorized"));
@@ -53,7 +66,7 @@ export async function uploadImage(file: File): Promise<{ url: string }> {
   const form = new FormData();
   form.append("file", file);
   const token = getToken();
-  const res = await fetch("/api/uploads", {
+  const res = await fetch(API_BASE + "/api/uploads", {
     method: "POST",
     headers: token ? { Authorization: `Bearer ${token}` } : {},
     body: form,

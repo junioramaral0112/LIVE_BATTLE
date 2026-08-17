@@ -27,11 +27,15 @@ PONG_TIMEOUT_SECONDS = 60
 
 
 def _origin_allowed(origin: str | None) -> bool:
+    # Fontes de navegador (OBS, TikTok LIVE Studio) e file:// enviam Origin
+    # ausente ou "null" — SEMPRE permitidas: o overlay é somente leitura e o
+    # acesso é protegido pelo public_id (token de 32 hex aleatórios).
+    if origin in (None, "", "null"):
+        return True
+
     allowed = settings.allowed_origins_list
     if not allowed:
-        # Desenvolvimento: file:// (origin "null"/ausente) e localhost
-        if origin in (None, "", "null"):
-            return True
+        # Desenvolvimento: localhost liberado
         return "localhost" in origin or "127.0.0.1" in origin
     return origin in allowed
 
