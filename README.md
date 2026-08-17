@@ -17,7 +17,7 @@ Não é só um overlay: é uma **engine** (EVENTOS → REGRAS → AÇÕES → JO
 - **Battle Engine**: crie qualquer batalha — Azul × Vermelho, Dragão × Fênix, Brasil × Argentina.
 - **Gift Rules dinâmicas**: configure quais presentes votam em qual equipe e quantos pontos valem (por `gift_id` → nome exato → nome normalizado).
 - **Live Sessions**: cada transmissão vira uma sessão com histórico completo (placar final, duração, top supporters, gifts/min, pontos/min).
-- **Overlay premium** (somente leitura): placar, barra de proporção, ranking 🥇🥈🥉, último gift, efeitos (explosão/glow/som), indicador 🟢 LIVE / 🟠 RECONNECTING.
+- **Overlay** (somente leitura): visual original **Battle Pro** preservado — fotos dos candidatos em destaque, placares sobrepostos, grade de gifts com ícones, pódio com coroa 👑, explosão dourada, som tuturu e narração por voz — agora sobre o motor novo (valores reais das Gift Rules, snapshot ao conectar, indicador 🟢 LIVE / 🟠 RECONNECTING e reconexão automática).
 - **Tempo real robusto**: WebSocket com snapshot ao conectar, heartbeat ping/pong, reconexão automática com backoff exponencial.
 - **Persistência**: cada voto é gravado; o placar sobrevive a restart do servidor.
 - **Dashboard profissional**: controle da live (iniciar/pausar/resetar/finalizar), simulador de gifts, histórico, perfil.
